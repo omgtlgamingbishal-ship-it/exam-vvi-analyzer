@@ -1,12 +1,359 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Exam VVI Analyzer</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Exam VVI Analyzer — Fast Study AI</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M18 20h28v6H18zm0 11h28v6H18zm0 11h18v6H18z' fill='%23fff'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b1220; --surface: #111a2e; --surface-2: #18243d; --surface-3: #223252;
+      --border: #2a3a5c; --text: #f1f5f9; --muted: #94a3b8;
+      --accent: #2563eb; --accent-hover: #1d4ed8; --ok: #16a34a;
+      --warn: #d97706; --bad: #dc2626; --radius: 12px;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc; --surface: #ffffff; --surface-2: #f1f5f9; --surface-3: #e2e8f0;
+      --border: #cbd5e1; --text: #0f172a; --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Noto Sans Oriya", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5; padding: 14px; min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+
+    .auth-wrap { min-height: calc(100vh - 28px); display: grid; place-items: center; padding: 12px; }
+    .auth-card { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+    .auth-card h1 { margin: 0 0 6px; font-size: 20px; }
+    .auth-card p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 16px; margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    button, select, input[type="search"], input[type="email"], input[type="password"] {
+      font: inherit; font-size: 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); padding: 9px 12px; cursor: pointer;
+    }
+    input[type="search"], input[type="email"], input[type="password"] { cursor: text; outline: none; }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.ok { background: rgba(22,163,74,0.14); border-color: rgba(22,163,74,0.45); color: #4ade80; font-weight: 600; }
+    [data-theme="light"] button.ok { color: #15803d; }
+    button.bad { background: rgba(220,38,38,0.14); border-color: rgba(220,38,38,0.45); color: #f87171; font-weight: 600; }
+    [data-theme="light"] button.bad { color: #b91c1c; }
+
+    .layout { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.35fr); gap: 14px; align-items: start; }
+    @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .card-top h2 { margin: 0; font-size: 14px; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    textarea {
+      width: 100%; min-height: 300px; resize: vertical; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 14px; line-height: 1.6; outline: none;
+    }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+
+    .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px; text-align: center; }
+    .kpi .v { font-size: 18px; font-weight: 700; }
+    .kpi .k { font-size: 11px; color: var(--muted); }
+
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    input[type="search"] { flex: 1; min-width: 160px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .tab { font-size: 12px; padding: 6px 11px; border-radius: 999px; }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .chips-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .topic-chip { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); cursor: pointer; }
+
+    .feed { display: flex; flex-direction: column; gap: 10px; max-height: 560px; overflow-y: auto; padding-right: 4px; }
+    .qa-card { background: var(--surface-2); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; padding: 11px 13px; }
+    .qa-card.vvi { border-left-color: var(--warn); }
+    .qa-card.vvvi { border-left-color: var(--bad); }
+    .qa-card.off { border-left-color: #64748b; opacity: 0.78; }
+    .qa-card.done { opacity: 0.6; }
+    .qa-card.done .q-line { text-decoration: line-through; }
+    .qa-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; font-size: 12px; color: var(--muted); }
+    .tags { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+    .tag { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--surface-3); color: var(--text); }
+    .tag.vvvi { background: rgba(220,38,38,0.2); color: #fca5a5; }
+    .tag.vvi { background: rgba(217,119,6,0.2); color: #fcd34d; }
+    .q-line { font-size: 14px; font-weight: 700; margin-bottom: 6px; word-break: break-word; }
+    .a-line { font-size: 13px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; word-break: break-word; }
+    .empty { text-align: center; padding: 26px; border: 1px dashed var(--border); border-radius: 10px; color: var(--muted); font-size: 13px; }
+    .full { width: 100%; margin-top: 10px; }
+  </style>
 </head>
 <body>
-  <h1>Exam VVI Analyzer</h1>
-  <p>Question analyzer project.</p>
-</body>
-</html>
+  <section id="authGate" class="auth-wrap">
+    <form id="authForm" class="auth-card" autocomplete="on">
+      <h1>Exam VVI Analyzer Login</h1>
+      <p>Email ID aur password ke bina app open nahi hoga. Pehli baar account banao.</p>
+      <div class="field">
+        <label for="authEmail">Email ID</label>
+        <input id="authEmail" type="email" required autocomplete="email" placeholder="name@example.com" />
+      </div>
+      <div class="field">
+        <label for="authPass">Password (min 8 chars)</label>
+        <input id="authPass" type="password" minlength="8" required autocomplete="current-password" placeholder="••••••••" />
+      </div>
+      <div class="bar" style="margin-top:4px;">
+        <button id="btnLogin" class="primary" type="submit" style="flex:1;">Sign In</button>
+        <button id="btnRegister" class="ok" type="button">Create Account</button>
+      </div>
+      <div id="authMsg" class="muted" style="margin-top:10px;">PBKDF2-SHA256 + AES-256-GCM gate.</div>
+    </form>
+  </section>
+
+  <div id="appShell" class="wrap hidden">
+    <header>
+      <div class="brand">
+        <svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="14" fill="#2563eb"/>
+          <path d="M18 20h28v6H18zm0 11h28v6H18zm0 11h18v6H18z" fill="#fff"/>
+        </svg>
+        <div>
+          <h1>Exam VVI Analyzer</h1>
+          <p id="lblUser">Signed in</p>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="uiLang" aria-label="Interface language">
+          <option value="hinglish">Hinglish</option>
+          <option value="odia">ଓଡ଼ିଆ</option>
+          <option value="english">English</option>
+        </select>
+        <button id="btnSample" type="button">Sample PYQ</button>
+        <button id="btnImport" type="button">Import (≤2MB)</button>
+        <input id="fileInput" type="file" accept=".txt,.csv,.md" class="hidden" />
+        <button id="btnTheme" type="button">Light</button>
+        <button id="btnLogout" class="bad" type="button">Lock / Logout</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="card">
+        <div class="card-top">
+          <h2 id="lblInput">Chapter / Book / PYQ Text</h2>
+          <span class="muted">Instant local scan</span>
+        </div>
+        <textarea id="rawInput" placeholder="Yahan book chapter ya PYQ paste karo:
+Q1. Ohm's law kya hai?
+Ans. Voltage is proportional to current at constant temperature.
+ଓମ୍ ନିୟମ କ'ଣ? | ସ୍ଥିର ତାପମାତ୍ରାରେ ପ୍ରବାହ ଭୋଲ୍ଟେଜ ସହିତ ସମାନୁପାତୀ।
+Transformer efficiency formula derive karo"></textarea>
+
+        <div class="bar">
+          <button id="btnScan" class="primary" type="button">Scan &amp; Encrypt</button>
+          <button id="btnCopy" class="ok" type="button">Copy Q&amp;A</button>
+          <button id="btnCsv" type="button">Export CSV</button>
+          <button id="btnPrint" type="button">Print</button>
+        </div>
+        <div id="statusLine" class="muted" style="margin-top:10px;">Zero-lag local engine ready.</div>
+      </section>
+
+      <section class="card">
+        <div class="kpis">
+          <div class="kpi"><div id="kScanned" class="v">0</div><div class="k">Scanned</div></div>
+          <div class="kpi"><div id="kStudy" class="v">0</div><div class="k">Study Q&amp;A</div></div>
+          <div class="kpi"><div id="kVvi" class="v" style="color:var(--warn);">0</div><div class="k">VVI (2+)</div></div>
+          <div class="kpi"><div id="kVvvi" class="v" style="color:var(--bad);">0</div><div class="k">VVVI (3+)</div></div>
+          <div class="kpi"><div id="kOff" class="v">0</div><div class="k">Off-Topic</div></div>
+        </div>
+
+        <div class="filters">
+          <input id="searchInput" type="search" placeholder="Search question or answer..." />
+          <select id="langFilter" aria-label="Filter language">
+            <option value="all">All Langs</option>
+            <option value="odia">Odia</option>
+            <option value="hindi">Hindi</option>
+            <option value="english">English</option>
+          </select>
+        </div>
+
+        <div class="tabs" id="tabBar">
+          <button class="tab active" data-mode="study" type="button">Study Q&amp;A</button>
+          <button class="tab" data-mode="vvi" type="button">VVI (2+)</button>
+          <button class="tab" data-mode="vvvi" type="button">VVVI (3+)</button>
+          <button class="tab" data-mode="pending" type="button">Pending</button>
+          <button class="tab" data-mode="off" type="button">Off-Topic</button>
+        </div>
+
+        <div id="chipsBar" class="chips-bar"></div>
+        <div id="feed" class="feed"></div>
+        <button id="btnMore" class="full hidden" type="button">Load more</button>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    "use strict";
+    const AUTH_KEY = "vvi_auth_cred_v5";
+    const THEME_KEY = "vvi_theme_v5";
+    const LANG_KEY = "vvi_lang_v5";
+    const MAX_BYTES = 2 * 1024 * 1024;
+    const MAX_LINES = 6000;
+    const PAGE_SIZE = 40;
+
+    const I18N = {
+      hinglish: { input: "Chapter / Book / PYQ Text", scan: "Scan & Encrypt", copy: "Copy Q&A", csv: "Export CSV", sample: "Sample PYQ", imp: "Import (≤2MB)", logout: "Lock / Logout" },
+      odia:     { input: "ଅଧ୍ୟାୟ / ବହି / PYQ", scan: "ସ୍କାନ୍ ଓ ଲକ୍", copy: "Q&A କପି", csv: "CSV", sample: "ନମୁନା PYQ", imp: "ଫାଇଲ୍ (≤2MB)", logout: "ଲକ୍ / ଲଗଆଉଟ୍" },
+      english:  { input: "Chapter / Book / PYQ Text", scan: "Scan & Encrypt", copy: "Copy Q&A", csv: "Export CSV", sample: "Sample PYQ", imp: "Import (≤2MB)", logout: "Lock / Logout" }
+    };
+
+    const OFF_RE = /\b(movie|film|trailer|song|boxoffice|ipl|cricket|meme|joke|gossip|dating|horoscope|astrology|casino|lottery|netflix|instagram|pubg|freefire)\b/i;
+    const ANS_RE = /^(ans\.?|answer|উତ୍ତର|ଉ|उत्तर|उ)\s*[:.\-–]\s*/i;
+    const Q_RE   = /^(q\.?|question|ପ୍ରଶ୍ନ|प्रश्न)\s*\d*\s*[:.\-–)]?\s*/i;
+    const STOP   = new Set(["what","is","are","the","a","an","of","in","to","for","on","and","or","explain","define","write","kya","hai","hain","ka","ki","ke","karo","batao","କଣ","ଅଟେ","ଲେଖ","क्या","है","लिखिए"]);
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const csvSafe = s => { const x = String(s).replace(/"/g, '""'); return `"${/^[=+\-@\t\r]/.test(x) ? "'" + x : x}"`; };
+    const detectLang = s => /[\u0B00-\u0B7F]/.test(s) ? "odia" : /[\u0900-\u097F]/.test(s) ? "hindi" : "english";
+    const normKey = s => s.toLowerCase().replace(Q_RE, "").replace(/^\s*[\d\u0966-\u096F\u0B66-\u0B6F]+\s*[.)\-:]\s*/, "").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+
+    let sessionKey = null, activeEmail = "", studyList = [], offList = [], doneSet = new Set(), mode = "study", visible = PAGE_SIZE, timer = null, dirty = false;
+
+    function toB64(bytes) {
+      let out = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      return btoa(out);
+    }
+    function fromB64(b64) {
+      const bin = atob(b64), out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    async function pbkdf2Bytes(email, password, salt) {
+      const enc = new TextEncoder();
+      const base = await crypto.subtle.importKey("raw", enc.encode(`${email}:${password}`), "PBKDF2", false, ["deriveBits"]);
+      return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" }, base, 256));
+    }
+    async function deriveAesKey(email, password, salt) {
+      const enc = new TextEncoder();
+      const base = await crypto.subtle.importKey("raw", enc.encode(`${email}:${password}`), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    }
+    function constantTimeEq(a, b) {
+      if (a.length !== b.length) return false;
+      let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+      return d === 0;
+    }
+
+    async function registerAccount() {
+      const email = $("authEmail").value.trim().toLowerCase();
+      const pass = $("authPass").value;
+      if (!email || pass.length < 8) { $("authMsg").textContent = "Valid email aur 8+ char password daalo."; return; }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const hash = await pbkdf2Bytes(email, pass, salt);
+      localStorage.setItem(AUTH_KEY, JSON.stringify({ email, salt: toB64(salt), hash: toB64(hash) }));
+      await openSession(email, pass);
+    }
+
+    async function signInAccount(e) {
+      e.preventDefault();
+      const email = $("authEmail").value.trim().toLowerCase();
+      const pass = $("authPass").value;
+      const saved = JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
+      if (!saved || saved.email !== email) { $("authMsg").textContent = "Account nahi mila ya email galat hai."; return; }
+      const hash = await pbkdf2Bytes(email, pass, fromB64(saved.salt));
+      if (!constantTimeEq(hash, fromB64(saved.hash))) { $("authMsg").textContent = "Wrong password."; return; }
+      await openSession(email, pass);
+    }
+
+    async function openSession(email, pass) {
+      const salt = fromB64(JSON.parse(localStorage.getItem(AUTH_KEY)).salt);
+      sessionKey = await deriveAesKey(email, pass, salt);
+      activeEmail = email;
+      $("authPass").value = "";
+      $("authGate").classList.add("hidden");
+      $("appShell").classList.remove("hidden");
+      $("lblUser").textContent = `${email} · Fast Local Vault`;
+      await loadEncryptedUserData();
+      runScan(false);
+    }
+
+    async function saveEncryptedUserData() {
+      if (!sessionKey || !activeEmail || !dirty) return;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const payload = new TextEncoder().encode(JSON.stringify({ text: $("rawInput").value, done: Array.from(doneSet) }));
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, sessionKey, payload);
+      localStorage.setItem(`vvi_data_${activeEmail}`, JSON.stringify({ iv: toB64(iv), ct: toB64(new Uint8Array(ct)) }));
+      dirty = false;
+    }
+
+    async function loadEncryptedUserData() {
+      const raw = localStorage.getItem(`vvi_data_${activeEmail}`);
+      if (!raw) { $("rawInput").value = ""; doneSet = new Set(); return; }
+      try {
+        const o = JSON.parse(raw);
+        const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(o.iv) }, sessionKey, fromB64(o.ct));
+        const d = JSON.parse(new TextDecoder().decode(pt));
+        $("rawInput").value = String(d.text || "");
+        doneSet = new Set(Array.isArray(d.done) ? d.done : []);
+      } catch { $("rawInput").value = ""; doneSet = new Set(); }
+    }
+
+    function pairLines(lines) {
+      const out = []; let cur = null;
+      for (const raw of lines) {
+        if (OFF_RE.test(raw)) { out.push({ off: true, line: raw }); continue; }
+        if (ANS_RE.test(raw) && cur) {
+          const ans = raw.replace(ANS_RE, "").trim();
+          cur.a = cur.a ? `${cur.a} ${ans}` : ans;
+          continue;
+        }
+        const pipe = raw.split("|");
+        if (pipe.length >= 2) {
+          cur = { off: false, q: pipe[0].replace(Q_RE, "").trim(), a: pipe.slice(1).join("|").replace(ANS_RE, "").trim() };
+          out.push(cur); continue;
+        }
+        cur = { off: false, q: raw.replace(Q_RE, "").trim(), a: "" };
+        out.push(cur);
+      }
+      return out;
+    }
+
+    function fallbackAns(q, lang) {
+      if (lang === "odia") return "ପାଠ୍ୟ/PYQ ସ୍କାନରୁ ଚିହ୍ନଟ ପ୍ରଶ୍ନ — ବହିର ମୁଖ୍ୟ ସଂଜ୍ଞା, ସୂତ୍ର ଓ ଉଦାହରଣ ସହ ପ୍ରସ୍ତୁତ କରନ୍ତୁ।";
+      if (lang === "hindi") return "Chapter/PYQ scan se mila prashn — textbook definition, formula aur example ke saath prepare karein.";
+      return "Scanned book/PYQ item — prepare concise definition, formula, and key steps from your syllabus.";
+    }
+
+    async function runScan(encryptNow) {
+      const lines = $("rawInput").value.split(/\r?\n/).slice(0, MAX_LINES).map(l => l.trim()).filter(Boolean);
+      const pairs = pairLines(lines);
+      const map = new Map(), off = [], topicFreq = new Map();
+
+      for (const p of pairs) {
+        if (p.off) { off.push({ line: p.line, lang: detectLang(p.line) }); continue; }
+        const k = normKey(p.q);
+        if (k.length < 2) continue;
+        const lang = detectLang(p.q);
+        const ans = p.a || fallbackAns(p.q, lang);
+        for (const tok of k.split(" ")) {
+          if (tok.length >= 3 && !STOP.has(tok)) topicFreq.set(tok, (topicFreq.get(tok) || 0) + 1);
+        }
+        if (map.has(k)) {
+          const g = map.get(k); g.count += 1; g.langs.add(lang);
+          if (p.a && !
